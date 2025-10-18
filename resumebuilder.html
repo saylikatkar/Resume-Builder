@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Resume Generator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for a professional look */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f5f9; /* Lighter, cooler background */
+        }
+        .form-section {
+            background-color: #ffffff;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+        .resume-preview {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            min-height: 1123px; /* A4 height approx 794px width, 1123px height at 96 DPI */
+        }
+        /* Custom styling for the resume content */
+        .resume-title {
+            color: #1e293b; /* Slate 800 */
+            border-bottom: 2px solid #6366f1; /* Indigo 500 accent line */
+            padding-bottom: 4px;
+            margin-bottom: 12px;
+        }
+        .resume-h2 {
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 700; /* bold */
+            color: #4338ca; /* Indigo 700 */
+        }
+        .resume-h3 {
+            font-weight: 600; /* semi-bold */
+            color: #1f2937; /* Gray 800 */
+        }
+        .input-field {
+            transition: all 0.2s;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: none;
+            }
+            .resume-preview {
+                box-shadow: none;
+                border: none;
+                margin: 0;
+                padding: 0 !important;
+                width: 100%;
+                min-height: auto;
+            }
+            .main-container {
+                display: block;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container flex flex-col lg:flex-row min-h-screen p-4 lg:p-8 space-y-4 lg:space-y-0 lg:space-x-8">
+
+        <!-- Input Form (Left/Top) -->
+        <div class="form-section no-print w-full lg:w-1/3 p-6 rounded-xl">
+            <h1 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">Resume Data Input</h1>
+
+            <!-- Personal Information -->
+            <section class="mb-6">
+                <h2 class="text-lg font-semibold text-indigo-600 mb-3">1. Personal Information & Summary</h2>
+                <div class="space-y-3">
+                    <input type="text" id="name" placeholder="Full Name (e.g., John Doe)" class="input-field" oninput="updateResume()">
+                    <input type="text" id="title" placeholder="Professional Title (e.g., Software Engineer)" class="input-field" oninput="updateResume()">
+                    <input type="email" id="email" placeholder="Email Address" class="input-field" oninput="updateResume()">
+                    <input type="tel" id="phone" placeholder="Phone Number" class="input-field" oninput="updateResume()">
+                    <input type="url" id="linkedin" placeholder="LinkedIn or Portfolio URL" class="input-field" oninput="updateResume()">
+                    <textarea id="summary" placeholder="Professional Summary or Objective (1-3 sentences)" rows="4" class="input-field" oninput="updateResume()"></textarea>
+                </div>
+            </section>
+
+            <!-- Skills -->
+            <section class="mb-6">
+                <h2 class="text-lg font-semibold text-indigo-600 mb-3">2. Skills (Comma Separated)</h2>
+                <input type="text" id="skills" placeholder="e.g., Python, React, Tailwind CSS, Project Management" class="input-field" oninput="updateResume()">
+            </section>
+
+            <!-- Experience Section -->
+            <section class="mb-6">
+                <h2 class="text-lg font-semibold text-indigo-600 mb-3">3. Work Experience</h2>
+                <div id="experience-container" class="space-y-4">
+                    <!-- Dynamic Experience items will be appended here -->
+                </div>
+                <button onclick="addExperience()" class="mt-4 w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition duration-150 shadow-md">
+                    + Add Experience
+                </button>
+            </section>
+
+            <!-- Education Section -->
+            <section class="mb-6">
+                <h2 class="text-lg font-semibold text-indigo-600 mb-3">4. Education</h2>
+                <div id="education-container" class="space-y-4">
+                    <!-- Dynamic Education items will be appended here -->
+                </div>
+                <button onclick="addEducation()" class="mt-4 w-full bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition duration-150 shadow-md">
+                    + Add Education
+                </button>
+            </section>
+
+        </div>
+        <!-- End of Input Form (No Print Button) -->
+
+        <!-- Resume Preview (Right/Bottom) -->
+        <div class="w-full lg:w-2/3">
+            <div id="resume-document" class="resume-preview p-8 rounded-xl">
+                <!-- Resume Content Renders Here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set up Tailwind classes for inputs dynamically
+        const inputClasses = "w-full p-3 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150";
+        document.querySelectorAll('.input-field').forEach(input => {
+            input.className += ` ${inputClasses}`;
+        });
+
+        // --- Data Management Functions ---
+
+        /**
+         * Adds a new work experience entry to the form.
+         */
+        function addExperience() {
+            const container = document.getElementById('experience-container');
+            const index = container.children.length;
+
+            const div = document.createElement('div');
+            div.className = 'p-4 border border-gray-200 rounded-lg bg-gray-50';
+            div.id = `exp-${index}`;
+            div.innerHTML = `
+                <div class="flex justify-between items-center mb-2">
+                    <h4 class="font-medium text-gray-700">Experience #${index + 1}</h4>
+                    <button onclick="removeSection('exp', ${index})" class="text-red-500 hover:text-red-700 text-sm">
+                        Remove
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <input type="text" id="exp-title-${index}" placeholder="Job Title" class="${inputClasses}" oninput="updateResume()">
+                    <input type="text" id="exp-company-${index}" placeholder="Company Name" class="${inputClasses}" oninput="updateResume()">
+                    <input type="text" id="exp-dates-${index}" placeholder="Start Date - End Date (e.g., Jan 2020 - Dec 2022)" class="${inputClasses}" oninput="updateResume()">
+                    <textarea id="exp-description-${index}" placeholder="Key achievements and responsibilities (use a new line for each bullet point)" rows="4" class="${inputClasses}" oninput="updateResume()"></textarea>
+                </div>
+            `;
+            container.appendChild(div);
+            updateResume(); // Update preview after adding new section
+        }
+
+        /**
+         * Adds a new education entry to the form.
+         */
+        function addEducation() {
+            const container = document.getElementById('education-container');
+            const index = container.children.length;
+
+            const div = document.createElement('div');
+            div.className = 'p-4 border border-gray-200 rounded-lg bg-gray-50';
+            div.id = `edu-${index}`;
+            div.innerHTML = `
+                <div class="flex justify-between items-center mb-2">
+                    <h4 class="font-medium text-gray-700">Education #${index + 1}</h4>
+                    <button onclick="removeSection('edu', ${index})" class="text-red-500 hover:text-red-700 text-sm">
+                        Remove
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <input type="text" id="edu-degree-${index}" placeholder="Degree/Certification" class="${inputClasses}" oninput="updateResume()">
+                    <input type="text" id="edu-institution-${index}" placeholder="Institution/School Name" class="${inputClasses}" oninput="updateResume()">
+                    <input type="text" id="edu-dates-${index}" placeholder="Dates (e.g., 2018 - 2022)" class="${inputClasses}" oninput="updateResume()">
+                </div>
+            `;
+            container.appendChild(div);
+            updateResume(); // Update preview after adding new section
+        }
+
+        /**
+         * Removes a section (Experience or Education) by its type and index.
+         * @param {string} type - 'exp' or 'edu'
+         * @param {number} index - The index of the section to remove
+         */
+        function removeSection(type, index) {
+            const element = document.getElementById(`${type}-${index}`);
+            if (element) {
+                element.remove();
+                // Re-run updateResume to refresh the data and structure
+                updateResume();
+            }
+        }
+
+        /**
+         * Reads all form data and generates the resume HTML content.
+         */
+        function updateResume() {
+            const name = document.getElementById('name').value.trim() || 'Your Name';
+            const title = document.getElementById('title').value.trim() || 'Professional Title';
+            const email = document.getElementById('email').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const linkedin = document.getElementById('linkedin').value.trim();
+            const summary = document.getElementById('summary').value.trim();
+            const skills = document.getElementById('skills').value.trim();
+
+            let experienceHtml = '';
+            const expContainer = document.getElementById('experience-container');
+            Array.from(expContainer.children).forEach((div, index) => {
+                const jobTitle = document.getElementById(`exp-title-${index}`)?.value.trim();
+                const company = document.getElementById(`exp-company-${index}`)?.value.trim();
+                const dates = document.getElementById(`exp-dates-${index}`)?.value.trim();
+                const description = document.getElementById(`exp-description-${index}`)?.value.trim();
+
+                if (jobTitle && company && dates) {
+                    // Convert description text into bullet points
+                    let descriptionHtml = '';
+                    if (description) {
+                        const points = description.split('\n').map(p => p.trim()).filter(p => p.length > 0);
+                        if (points.length > 0) {
+                            descriptionHtml = `<ul class="list-disc ml-6 text-gray-700 mt-1 space-y-0.5">` +
+                                points.map(p => `<li>${p.replace(/^- /, '')}</li>`).join('') +
+                                `</ul>`;
+                        }
+                    }
+
+                    experienceHtml += `
+                        <div class="mb-5">
+                            <div class="flex justify-between items-start">
+                                <h3 class="resume-h3">${jobTitle} <span class="text-sm italic font-normal text-gray-600 block sm:inline"> | ${company}</span></h3>
+                                <span class="text-sm font-medium text-gray-500">${dates}</span>
+                            </div>
+                            ${descriptionHtml}
+                        </div>
+                    `;
+                }
+            });
+
+            let educationHtml = '';
+            const eduContainer = document.getElementById('education-container');
+            Array.from(eduContainer.children).forEach((div, index) => {
+                const degree = document.getElementById(`edu-degree-${index}`)?.value.trim();
+                const institution = document.getElementById(`edu-institution-${index}`)?.value.trim();
+                const dates = document.getElementById(`edu-dates-${index}`)?.value.trim();
+
+                if (degree && institution) {
+                    educationHtml += `
+                        <div class="mb-4">
+                            <div class="flex justify-between items-start">
+                                <h3 class="resume-h3">${degree}</h3>
+                                <span class="text-sm font-medium text-gray-500">${dates}</span>
+                            </div>
+                            <span class="text-sm italic text-gray-600">${institution}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            let skillsHtml = '';
+            if (skills) {
+                const skillList = skills.split(',').map(s => s.trim()).filter(s => s.length > 0);
+                if (skillList.length > 0) {
+                    skillsHtml = `
+                        <h2 class="resume-title resume-h2 mt-6">Skills</h2>
+                        <p class="text-sm text-gray-700 leading-relaxed">${skillList.join(' <span class="text-indigo-400 font-bold">|</span> ')}</p>
+                    `;
+                }
+            }
+
+
+            // --- Assemble Final Resume HTML ---
+            document.getElementById('resume-document').innerHTML = `
+                <!-- Header: Name & Title -->
+                <header class="text-center mb-6 border-b border-indigo-200 pb-4">
+                    <h1 class="text-4xl font-extrabold text-indigo-800 leading-none">${name}</h1>
+                    <p class="text-xl font-medium text-indigo-600 mt-1">${title}</p>
+                    <div class="text-sm text-gray-700 mt-3 flex flex-wrap justify-center space-x-4">
+                        ${email ? `<span>${email}</span>` : ''}
+                        ${(email && phone) ? `<span class="text-gray-400">|</span>` : ''}
+                        ${phone ? `<span>${phone}</span>` : ''}
+                        ${(phone && linkedin) ? `<span class="text-gray-400">|</span>` : ''}
+                        ${linkedin ? `<a href="${linkedin}" target="_blank" class="text-indigo-600 hover:underline">${linkedin.replace(/^(https?:\/\/)?(www\.)?/, '').split('/')[0]}</a>` : ''}
+                    </div>
+                </header>
+
+                <!-- Summary -->
+                ${summary ? `
+                    <h2 class="resume-title resume-h2">Summary</h2>
+                    <p class="text-sm text-gray-700 leading-relaxed">${summary}</p>
+                ` : ''}
+
+                <!-- Skills -->
+                ${skillsHtml}
+
+                <!-- Experience -->
+                ${experienceHtml ? `
+                    <h2 class="resume-title resume-h2 mt-6">Work Experience</h2>
+                    ${experienceHtml}
+                ` : ''}
+
+                <!-- Education -->
+                ${educationHtml ? `
+                    <h2 class="resume-title resume-h2 mt-6">Education</h2>
+                    ${educationHtml}
+                ` : ''}
+
+            `;
+        }
+
+        // --- Initialization ---
+
+        // Add initial empty sections when the app loads
+        document.addEventListener('DOMContentLoaded', () => {
+            // Add a few placeholder sections initially
+            addExperience();
+            addExperience();
+            addEducation();
+            // Run initial update
+            updateResume();
+        });
+
+    </script>
+</body>
+</html>
